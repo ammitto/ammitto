@@ -65,6 +65,19 @@ module Ammitto
             end
           end
 
+          # Puts a container's owned default and attached state back on the
+          # container a framework cast rebuilt without them.
+          def restore_container_state(source, target)
+            return target unless (source.is_a?(Array) && target.is_a?(Array)) ||
+                                 (source.is_a?(Hash) && target.is_a?(Hash))
+
+            target.default = call(source.default) if source.is_a?(Hash)
+            source.instance_variables.each do |key|
+              target.instance_variable_set(key, call(source.instance_variable_get(key)))
+            end
+            target
+          end
+
           private
 
           def copy(value)
@@ -126,16 +139,14 @@ module Ammitto
         # Native casting rebuilds containers. Restore owned metadata at the
         # private hydration boundary, never on shared caller containers.
         def self.restore_container_state(source, target, seal: false)
-          return target unless (source.is_a?(Array) && target.is_a?(Array)) || (source.is_a?(Hash) && target.is_a?(Hash))
-
-          graph = OwnedGraph.new(seal: seal)
-          target.default = graph.call(source.default) if source.is_a?(Hash)
-          source.instance_variables.each { |key| target.instance_variable_set(key, graph.call(source.instance_variable_get(key))) }
-          target
+          OwnedGraph.new(seal: seal).restore_container_state(source, target)
         end
         private_class_method :restore_container_state
 
         module CollectionState
+          # Not on lutaml 0.12's construction path: the constructor resolves
+          # each value itself (determine_value) and never calls attr_value,
+          # so the attribute form is restored by ClassMethods#new instead.
           def attr_value(attributes, name, attribute)
             source = attributes[name] || attributes[name.to_s]
             Immutable.send(:restore_container_state, source, super)
@@ -173,7 +184,7 @@ module Ammitto
         module ClassMethods
           def new(attributes = {}, options = {}, &)
             copied = copy_attributes(attributes)
-            project(hydration_model.new(copied, options.dup, &))
+            project(restore_constructor_state(copied, hydration_model.new(copied, options.dup, &)))
           end
 
           def from(format, data, options = {})
@@ -193,6 +204,29 @@ module Ammitto
           end
 
           private
+
+          # The framework's constructor casts every given container into a
+          # fresh one and drops the owned default and attached state with
+          # it. lutaml 0.12 resolves each value itself (determine_value)
+          # instead of through attr_value, where the restore used to live,
+          # and its writer is not the wrapper the builder form goes
+          # through, so the attribute form is restored here, before the
+          # instance is sealed. Only a rebuilt container is restored: one
+          # the builder block or a writer already gave state keeps its own.
+          def restore_constructor_state(attributes, instance)
+            graph = OwnedGraph.new(seal: false)
+            names = instance.class.attributes(instance.lutaml_register)
+            attributes.each do |name, source|
+              field = name.to_s.to_sym
+              next unless (source.is_a?(Array) || source.is_a?(::Hash)) && names.key?(field)
+
+              stored = instance.public_send(field)
+              next unless stored.instance_variables.empty? && (source.is_a?(Array) || stored.default.nil?)
+
+              graph.restore_container_state(source, stored)
+            end
+            instance
+          end
 
           def hydration_model
             model = superclass

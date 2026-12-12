@@ -61,9 +61,14 @@ RSpec.describe 'Sanction effect descriptions' do
             .to all(eq([Ammitto::Ontology::ValueObjects::LocalizedString]))
         end
 
+        # `published` is what the flat pipeline published under the 0.8
+        # constructor; the only leaves 0.12 adds are the declared defaults it
+        # materializes, removed before the comparison.
         it 'serializes natively with every LocalizedString' do
-          expect(canonical_json.map { |effect| effect['localized_descriptions'] }).to eq(published)
-          expect(legacy_json.map { |effect| effect['description'] }).to eq(published)
+          expect(fixtures.without_materialized_defaults(canonical_json.map { |effect| effect['localized_descriptions'] }))
+            .to eq(published)
+          expect(fixtures.without_materialized_defaults(legacy_json.map { |effect| effect['description'] }))
+            .to eq(published)
         end
       end
     end

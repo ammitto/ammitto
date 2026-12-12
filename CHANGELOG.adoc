@@ -8,7 +8,7 @@ Each line names the pull request on https://github.com/ammitto/ammitto[ammitto/a
 === Breaking changes
 
 * Ruby 3.3 or later is required; 1.0.0 accepted Ruby 2.7. (#12, #18)
-* `lutaml-model` is pinned to `~> 0.8.29` (1.0.0 allowed `~> 0.7`), and the EU and US XML models use `Lutaml::Xml::Namespace` classes. (#12, #128)
+* `lutaml-model` is replaced by the `lutaml` umbrella gem, pinned to `~> 0.12.0` (1.0.0 allowed `lutaml-model ~> 0.7`), and `roo` moves to `~> 3.0`, because `lutaml` 0.12 needs `rubyzip ~> 3.7` and roo 2.x caps it below 3; the EU and US XML models use `Lutaml::Xml::Namespace` classes. (#12, #128, #223)
 * `harmonize` writes `all.jsonld` and `all.ttl` only when passed `--combine`; 1.0.0 always wrote them. (#12)
 * `ammitto fetch --force` and the global `--log-level` option, which 1.0.0 never honoured, are removed. (#12)
 * `harmonize` serializes JSON-LD through `JsonLdSerializer` with camelCase keys, `@id` and `@type`, matching the published context. (#12)
@@ -103,6 +103,7 @@ Each line names the pull request on https://github.com/ammitto/ammitto[ammitto/a
 * Verbose output goes through `Ammitto.configuration`. (#160)
 * CN sanctions are marked indefinite, since the list publishes no expiry. (#136)
 * `effectiveDate` is typed `xsd:date` in the JSON-LD context. (#176)
+* A model built with `.new` serializes the defaults it declares, so every localized string the pipeline builds carries `is_transliteration: false` in the published entry documents; lutaml 0.12 materializes a declared default on construction, where 0.8 left it omitted. (#223)
 * Two different regimes that cut to one slug raise `Ammitto::Error` instead of merging. (#187)
 * A legal instrument supplement file with no id logs a warning. (#188)
 * The EU vessels workbook link is discovered from the DMA index page. (#142)

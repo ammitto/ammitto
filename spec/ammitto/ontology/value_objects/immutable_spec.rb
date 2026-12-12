@@ -100,11 +100,13 @@ RSpec.describe 'Immutable ontology value objects' do
         mutable = Class.new(Lutaml::Model::Serializable) { import_model(value_class) }
         baseline = mutable.from_json('{}')
         value = klass.from_json('{}')
-        # NameVariant's existing script normalization intentionally has no
-        # generated default flag; the data model must share that definition.
+        # NameVariant's existing script normalization writes its attribute
+        # without a generated default flag. lutaml 0.12 answers using_default?
+        # as a Boolean, so an unmarked attribute reads false where 0.8's mark
+        # table answered nil; the data model shares that definition for every
+        # key.
         klass.attributes.each_key do |key|
-          expected = name == 'NameVariant' && key == :script ? nil : baseline.using_default?(key)
-          expect(value.using_default?(key)).to eq(expected)
+          expect(value.using_default?(key)).to eq(baseline.using_default?(key))
         end
         replacement_key = klass.attributes.keys.first
         replacement = value.with(**{ replacement_key => attributes[replacement_key] })

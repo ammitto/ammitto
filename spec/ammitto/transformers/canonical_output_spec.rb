@@ -100,9 +100,12 @@ RSpec.describe 'Canonical transformer pipeline' do
       end
       let(:reachable) { fixtures.reachable_models(result[:models]) }
 
-      it 'emits the JSON-LD the flat pipeline emitted' do
+      # The goldens hold what the flat pipeline published under the 0.8
+      # constructor; the only leaves 0.12 adds are the declared defaults it
+      # materializes (CanonicalPipelineFixtures::MATERIALIZED_DEFAULTS).
+      it 'emits the JSON-LD the flat pipeline emitted, plus the defaults lutaml 0.12 materializes' do
         document = fixtures.wire_document(result)
-        expect(document['json']).to eq(golden['json'])
+        expect(fixtures.without_materialized_defaults(document['json'])).to eq(golden['json'])
         expect(document['leaf_types']).to eq(golden['leaf_types'])
       end
 
@@ -142,13 +145,14 @@ RSpec.describe 'Canonical transformer pipeline' do
 
       # The unmodified transformer passed its fetch time as fetched_at, a
       # keyword the flat SourceReference does not have, so the time never
-      # reached the model; it is now kept, and is the only difference.
+      # reached the model; it is now kept, and is the only difference beyond
+      # the defaults lutaml 0.12 materializes.
       it 'emits the JSON-LD the flat transformer emitted, plus the fetch time it dropped' do
         document = fixtures.wire_document(result)
         expect(references.call(document).map { |ref| ref.delete('retrievedAt') }).to eq(['2026-10-14T12:00:00Z'])
         document['leaf_types'].delete('$.output.entity.sourceReferences[0].retrievedAt')
 
-        expect(document['json']).to eq(golden['json'])
+        expect(fixtures.without_materialized_defaults(document['json'])).to eq(golden['json'])
         expect(document['leaf_types']).to eq(golden['leaf_types'])
       end
 

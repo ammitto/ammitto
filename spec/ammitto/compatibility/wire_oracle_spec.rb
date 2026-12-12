@@ -123,6 +123,20 @@ RSpec.describe 'Compatibility wire oracle' do
             # The base dropped is_strong from every output; corrected here
             %w[json yaml hash neo4j].each { |format| expected[format]['is_strong'] = strong }
           end
+          if label == 'missing'
+            # lutaml 0.12 (#1402): a constructor materializes an attribute's
+            # declared default and clears its using-default mark, so an
+            # instance built with nothing set emits the default on the wire
+            # and no longer reports it as defaulting. The base captured the
+            # 0.8 constructor, which left the flag set and the key omitted.
+            klass.attributes.each do |key, attribute|
+              next unless attribute.options.key?(:default)
+
+              value = object.public_send(key)
+              expected['default_flags'][key.to_s] = false
+              %w[json yaml].each { |format| expected[format][key.to_s] = value } unless value.nil?
+            end
+          end
 
           actual = {
             'fields' => JSON.parse(JSON.generate(fields.to_h { |key| [key, object.public_send(key)] })),

@@ -72,8 +72,8 @@ Ammitto depends on these gems (installed automatically):
 |===
 | Gem | Purpose
 
-| `lutaml-model`
-| Data modeling with serialization
+| `lutaml`
+| Data modeling with serialization (the `lutaml-model` gem, renamed)
 
 | `faraday`
 | HTTP client for fetching data

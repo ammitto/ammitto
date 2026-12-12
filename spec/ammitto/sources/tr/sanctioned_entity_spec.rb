@@ -113,17 +113,16 @@ RSpec.describe Ammitto::Sources::Tr::SanctionedEntity do
       expect(record.local_id).to be_nil
     end
 
-    # A mapping is stringified by the model layer before #local_id sees it,
-    # so it arrives as an ordinary (odd) String and is indistinguishable
-    # from an odd reference Turkey really published. It is accepted, and
-    # the id it mints is deterministic — which is the property that
-    # matters. A list is a different case: it reaches #local_id still a
-    # list, so it can be told apart, and it is.
-    it 'accepts a mapping the model already flattened to a string' do
+    # lutaml 0.12 keeps structured data a scalar attribute receives verbatim
+    # instead of stringifying it (lutaml-model#1114), so a mapping reaches
+    # #local_id the way a list does and is told apart there. Under 0.8 it
+    # arrived as an ordinary (odd) String, indistinguishable from a
+    # reference Turkey really published.
+    it 'refuses a mapping smuggled into the reference number slot' do
       record = build(name: 'TAMAS COMPANY', reference_number: { a: 1 })
 
-      expect(record.reference_number).to be_a(String)
-      expect(record.local_id).to eq(record.reference_number)
+      expect(record.reference_number).to be_a(Hash)
+      expect(record.local_id).to be_nil
     end
 
     it 'rejects a list smuggled into the name slot' do

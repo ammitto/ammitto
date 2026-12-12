@@ -149,13 +149,24 @@ RSpec.describe Ammitto::Ontology::Compatibility do
       expect(klass.new(full_name: 'N').to_hash).not_to have_key(:is_strong)
     end
 
-    it 'keeps an explicitly set entity_type explicit, and a defaulted one defaulted' do
+    # lutaml 0.12 (#1402): a constructor materializes an attribute's declared
+    # default and clears its using-default mark, so a legacy entity built
+    # without an entity_type carries the value its subclass fixes exactly as
+    # an explicitly set one does. No public lane leaves it omitted any more,
+    # so what the conversion has to keep is that it is a statement on every
+    # leg of the round trip, never a value the target defaulted.
+    it 'keeps an entity_type explicit, set by the caller or fixed by the subclass' do
       explicit = Ammitto::PersonEntity.new(entity_type: 'person')
-      defaulted = Ammitto::PersonEntity.new
+      fixed = Ammitto::PersonEntity.new
 
-      expect(described_class.legacy(described_class.canonical(explicit)).to_json).to eq(explicit.to_json)
-      expect(described_class.legacy(described_class.canonical(defaulted)).to_json).to eq(defaulted.to_json)
-      expect(explicit.to_json).not_to eq(defaulted.to_json)
+      expect(fixed.to_json).to eq(explicit.to_json)
+      [explicit, fixed].each do |entity|
+        back = described_class.legacy(described_class.canonical(entity))
+
+        expect(back.to_json).to eq(entity.to_json)
+        expect(entity.using_default?(:entity_type)).to be(false)
+        expect(back.using_default?(:entity_type)).to be(false)
+      end
     end
   end
 

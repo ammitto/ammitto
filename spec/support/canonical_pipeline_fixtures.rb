@@ -170,6 +170,29 @@ module CanonicalPipelineFixtures
     { 'json' => JSON.parse(JSON.generate(document)), 'leaf_types' => leaf_types(document) }
   end
 
+  # Leaves lutaml 0.12 (#1402) adds to a constructed model's output. A
+  # constructor materializes an attribute's declared default and clears its
+  # using-default mark, so every LocalizedString the transformers build now
+  # carries is_transliteration false on the wire. The goldens record what
+  # the flat pipeline published under the 0.8 constructor, which omitted the
+  # leaf, so a comparison with a golden removes exactly these.
+  MATERIALIZED_DEFAULTS = { 'is_transliteration' => false }.freeze
+
+  # @return [Object] a copy of +value+ without the leaves listed in
+  #   MATERIALIZED_DEFAULTS; any other difference from a golden stays visible
+  def without_materialized_defaults(value)
+    case value
+    when Hash
+      value.each_with_object({}) do |(key, child), copy|
+        next if MATERIALIZED_DEFAULTS.key?(key) && MATERIALIZED_DEFAULTS[key] == child
+
+        copy[key] = without_materialized_defaults(child)
+      end
+    when Array then value.map { |child| without_materialized_defaults(child) }
+    else value
+    end
+  end
+
   def leaf_types(value, path = '$', types = {})
     case value
     when Hash then value.each { |key, child| leaf_types(child, "#{path}.#{key}", types) }

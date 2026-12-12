@@ -6,6 +6,11 @@ permissions:
   contents: write
   packages: write
   id-token: write
+  # rubygems-release.yml's release job opens and auto-merges the release/v*
+  # PR, so it requests pull-requests: write, and a reusable workflow is
+  # capped by its caller's permissions: without this the dispatch fails at
+  # startup with no job ever running.
+  pull-requests: write
 
 on:
   workflow_dispatch:

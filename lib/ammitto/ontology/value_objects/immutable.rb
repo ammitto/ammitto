@@ -11,7 +11,15 @@ module Ammitto
       # models. Framework mapping setters never receive a sealed instance.
       module Immutable
         BORROWED_STATE = %i[@lutaml_register @lutaml_parent @lutaml_root @register_records].freeze
-        OWNED_STATE = %i[@using_default @__order_tracking__ @ordered @mixed @mixed_content @element_order].freeze
+        # Three flags lutaml 0.12 keeps per instance, each the same kind of
+        # bookkeeping @__order_tracking__ already carries across a transfer:
+        # @__mutated_after_parse__ (a writer setter ran on a parsed instance),
+        # @lutaml_sparse_state (an attribute nothing wrote keeps no ivar), and
+        # @lutaml_constructor_seeded (constructor seeding ran, so the parse
+        # writes over it).
+        OWNED_STATE = %i[@using_default @__order_tracking__ @__mutated_after_parse__
+                         @lutaml_sparse_state @lutaml_constructor_seeded
+                         @ordered @mixed @mixed_content @element_order].freeze
 
         # Copies only declared domain fields and known serialization metadata.
         # Parent/register identities belong to the framework, not the value.

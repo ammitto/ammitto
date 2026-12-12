@@ -50,7 +50,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'pdf-reader', '~> 2.11'
   spec.add_dependency 'rdf', '~> 3.3'
   spec.add_dependency 'rdf-turtle', '~> 3.3'
-  spec.add_dependency 'roo', '~> 2.10'
+  spec.add_dependency 'roo', '~> 3.0'
   spec.add_dependency 'thor', '~> 1.3'
   spec.metadata['homepage_uri'] = spec.homepage
   spec.metadata['source_code_uri'] = spec.homepage

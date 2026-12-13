@@ -28,5 +28,7 @@ jobs:
     with:
       next_version: ${{ github.event.inputs.next_version }}
     secrets:
-      rubygems-api-key: ${{ secrets.AMMITTO_CI_RUBYGEMS_API_KEY }}
+      # rubygems-api-key is deliberately NOT passed: the gem publishes via
+      # OIDC trusted publishing (the publisher registered on rubygems.org
+      # points at this workflow file), matching metanorma-mirror.
       pat_token: ${{ secrets.GITHUB_TOKEN }}
